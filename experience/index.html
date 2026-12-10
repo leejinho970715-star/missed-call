@@ -24,9 +24,17 @@
   </script>
   <link rel="stylesheet" href="./assets/index-BslgjqT3.css">
   <link rel="stylesheet" href="./typography.css">
-  <script type="module" src="./assets/index-unloop-03.js"></script>
+  <link rel="stylesheet" href="./message-manager.css">
+  <script type="module" src="./assets/index-unloop-04.js"></script>
 </head>
 <body>
   <div id="root"></div>
+  <dialog id="message-manager" aria-labelledby="message-manager-title">
+    <div class="message-manager-header">
+      <h2 id="message-manager-title">음성메시지 관리</h2>
+      <form method="dialog"><button type="submit" autofocus>닫기</button></form>
+    </div>
+    <iframe title="음원 등록, 수정 및 삭제"></iframe>
+  </dialog>
 </body>
 </html>

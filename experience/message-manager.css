@@ -1,0 +1,47 @@
+.managed-screen-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.manage-messages { white-space: nowrap; }
+
+#message-manager {
+  width: min(390px, calc(100% - 24px));
+  height: min(740px, calc(100% - 32px));
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #ddd3db;
+  border-radius: 22px;
+  background: #fffaf5;
+  color: #351d35;
+}
+
+#message-manager[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+#message-manager::backdrop { background: #09070db3; }
+.message-manager-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 14px;
+  border-bottom: 1px solid #ddd3db;
+}
+.message-manager-header h2 { margin: 0; font-size: 17px; font-weight: 500; }
+.message-manager-header button {
+  min-height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  color: inherit;
+  background: #f0e7ee;
+  font: inherit;
+  cursor: pointer;
+}
+#message-manager iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+@media (prefers-color-scheme: dark) {
+  #message-manager { background: #191a22; color: #f1edf4; border-color: #49404b; }
+  .message-manager-header { border-color: #49404b; }
+  .message-manager-header button { background: #332a37; }
+}

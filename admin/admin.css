@@ -19,3 +19,17 @@ button:disabled { opacity: .6; cursor: not-allowed; }
 #token-help, #recording-help, #message-state { font-size: .88rem; }
 #status[data-error] { color: #9a254a; }
 [hidden] { display: none; }
+
+body.embedded { background: #fffaf5; padding: 0; }
+.embedded main { padding: 14px; border: 0; border-radius: 0; }
+.embedded .standalone-header { display: none; }
+.embedded form { margin-top: 14px; }
+
+@media (prefers-color-scheme: dark) {
+  :root.embedded-view { color-scheme: dark; scrollbar-color: #665873 #211d27; scrollbar-width: thin; }
+  body.embedded, .embedded main { color: #f1edf4; background: #191a22; }
+  .embedded { color-scheme: dark; }
+  .embedded input, .embedded select, .embedded textarea { background: #25212c; border-color: #65586b; }
+  .embedded a, .embedded #delete, .embedded #status[data-error] { color: #ffb9d9; }
+  .embedded #save { background: #472d4d; border-color: #806385; }
+}

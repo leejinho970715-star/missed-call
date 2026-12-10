@@ -19,6 +19,14 @@ let current;
 let selection = 0;
 let previewUrl;
 
+const view = new URLSearchParams(location.search);
+if (view.get('embedded') === '1' && window.parent !== window) {
+  document.body.classList.add('embedded');
+  document.documentElement.classList.add('embedded-view');
+}
+const initialSlot = Number(view.get('slot'));
+if (slots.includes(initialSlot)) slotField.value = String(initialSlot);
+
 function updatePreview() {
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   const file = fileField.files[0];
