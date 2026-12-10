@@ -1,4 +1,4 @@
-import { messagePath, recordingPath } from '../experience/recordings.js';
+import { messagePath, recordingPath } from '../experience/recordings.js?v=3';
 
 export const repo = 'leejinho970715-star/missed-call';
 const api = `https://api.github.com/repos/${repo}`;

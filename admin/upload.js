@@ -1,5 +1,5 @@
 import { loadMessageSlot, sampleRate, slots, wavHeaderLength } from '../experience/recordings.js?v=3';
-import { publishMessage, repo } from './github-recordings.js';
+import { publishMessage, repo } from './github-recordings.js?v=4';
 
 const maxFileSize = 100 * 1024 * 1024;
 const form = document.querySelector('form');
