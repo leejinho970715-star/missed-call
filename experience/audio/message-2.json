@@ -1,0 +1,8 @@
+{
+  "caller_name": "UNLOOP 테스트",
+  "description": "업로드 확인용 한국어 합성 음성",
+  "transcript": "여보세요. 지금 전화를 받지 않아도 괜찮아요. 오늘 하루는 어땠는지, 잠시 멈춰서 나에게 물어봐요.",
+  "source": "upload",
+  "duration_seconds": 9.675,
+  "audioRevision": "22b0c16d8e1cfb21edbc8f1746faebc290581b4e"
+}
