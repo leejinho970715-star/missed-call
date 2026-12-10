@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta property="og:title" content="MISSED CALL">
+  <meta property="og:image" content="https://leejinho970715-star.github.io/missed-call/assets/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <link rel="icon" href="./assets/favicon.ico" sizes="16x16 32x32 48x48">
+  <title>MISSED CALL</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f2dbc3; }
+    main {
+      --stage-padding: 20px;
+      --phone-max-width: 340px;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: var(--stage-padding);
+      background: linear-gradient(#fff7eb38, #fff7eb38), url('./assets/yarn-desk.jpg') center / cover no-repeat;
+    }
+    @media (min-width: 768px) and (pointer: fine) {
+      main {
+        --stage-padding: 14px;
+        --phone-max-width: 480px;
+      }
+    }
+    .phone {
+      width: min(100%, var(--phone-max-width), calc(50svh - var(--stage-padding)));
+      aspect-ratio: 1 / 2;
+      position: relative;
+      isolation: isolate;
+      filter: drop-shadow(12px 16px 15px #3f21154d) drop-shadow(2px 3px 2px #3320125c);
+    }
+    .frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .screen {
+      position: absolute;
+      inset: 1.85% 4.75%;
+      border-radius: 16% / 7.5%;
+      overflow: hidden;
+      background: #171d2a;
+      color-scheme: dark;
+    }
+    .app {
+      display: block;
+      width: 390px;
+      height: 830px;
+      border: 0;
+      transform-origin: top left;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <article class="phone" aria-label="휴대폰 목업">
+      <div class="screen" id="phone-screen">
+        <iframe class="app" id="phone-app" title="부재중 전화 체험" src="./experience/"></iframe>
+      </div>
+      <img class="frame" src="./assets/phone-frame.png" alt="" width="887" height="1774">
+    </article>
+  </main>
+  <script>
+    const phoneScreen = document.querySelector('#phone-screen');
+    const app = document.querySelector('#phone-app');
+    const appWidth = app.offsetWidth;
+
+    // Keep the embedded app at a mobile viewport width even as the frame scales.
+    new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      const scale = width / appWidth;
+      if (scale === 0) return;
+      app.style.height = `${Math.ceil(height / scale)}px`;
+      app.style.transform = `scale(${scale})`;
+    }).observe(phoneScreen);
+  </script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2f4f8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#171d2a" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="부재중 전화 — 스트레스와 감정에 관한 팝업 전시 청각 체험">
+  <title>부재중 전화 — MISSED CALL</title>
+  <script>
+    const appRoot = new URL('./', location.href);
+    const base = document.createElement('base');
+    base.href = appRoot.href;
+    document.head.append(base);
+    window.missedCallBasePath = appRoot.pathname.slice(0, -1);
+
+    const route = new URLSearchParams(location.search).get('route');
+    if (route) {
+      const destination = new URL(route, appRoot);
+      if (destination.origin === appRoot.origin && destination.pathname.startsWith(appRoot.pathname)) {
+        history.replaceState(null, '', destination);
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="./assets/index-BslgjqT3.css">
+  <link rel="stylesheet" href="./typography.css">
+  <script type="module" src="./assets/index-12LyG6wB.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+</body>
+</html>

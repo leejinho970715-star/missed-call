@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>페이지를 찾을 수 없습니다</title>
+  <script>
+    const route = location.pathname.match(/^(.*\/experience\/)\S+$/);
+    if (route) {
+      const entry = new URL(location.origin);
+      entry.pathname = route[1];
+      entry.searchParams.set('route', location.pathname + location.search + location.hash);
+      location.replace(entry);
+    }
+  </script>
+</head>
+<body>
+  <h1>페이지를 찾을 수 없습니다.</h1>
+  <a href="/missed-call/">체험 시작 화면으로 돌아가기</a>
+</body>
+</html>
