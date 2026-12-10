@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; style-src 'self' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
+  <title>음성메시지 관리 — MISSED CALL</title>
+  <link rel="icon" href="../assets/favicon.ico">
+  <link rel="stylesheet" href="./admin.css">
+  <script type="module" src="./upload.js"></script>
+</head>
+<body>
+  <main>
+    <a href="../">← 체험 화면</a>
+    <h1>음성메시지 관리</h1>
+    <p>메시지 한 건에 음원을 등록하거나 기존 음원을 교체합니다. GitHub Pages 배포가 끝나면 방문자도 들을 수 있습니다.</p>
+    <form autocomplete="off">
+      <label for="slot">메시지</label>
+      <select id="slot" required>
+        <option value="1">1번 · 오후 11:48</option>
+        <option value="2">2번 · 오후 6:32</option>
+        <option value="3">3번 · 오후 2:15</option>
+        <option value="4">4번 · 오전 10:20</option>
+        <option value="5">5번 · 오전 8:05</option>
+      </select>
+      <label for="recording">음성 파일</label>
+      <input id="recording" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" required>
+      <audio id="preview" controls hidden></audio>
+      <label for="token">GitHub 액세스 토큰</label>
+      <input id="token" type="password" required spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="token-help">
+      <p id="token-help"><code>missed-call</code> 저장소에 <strong>Contents: Read and write</strong> 권한이 있는 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained 토큰</a>을 사용하세요. 토큰은 저장되지 않습니다.</p>
+      <button type="submit">선택한 메시지에 음원 게시</button>
+      <p id="status" role="status"></p>
+      <a id="commit" hidden>업로드 커밋 보기</a>
+    </form>
+  </main>
+</body>
+</html>

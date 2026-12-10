@@ -1,0 +1,19 @@
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+
+:root { color-scheme: light; font-family: 'Pretendard Variable', sans-serif; color: #351d35; background: #f4ebe0; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px 20px; }
+main { max-width: 560px; margin: 0 auto; padding: clamp(20px, 5vw, 36px); background: #fffaf5; border: 1px solid #dfcec2; border-radius: 20px; }
+h1 { font-size: clamp(26px, 7vw, 34px); font-weight: 500; margin: 18px 0 6px; }
+p { margin: 0; line-height: 1.55; }
+a { color: #653a60; }
+form { display: grid; gap: 9px; margin-top: 24px; }
+label { font-weight: 650; }
+label:not(:first-child) { margin-top: 8px; }
+input, select, button { width: 100%; min-height: 44px; border: 1px solid #b6a0b0; border-radius: 8px; padding: 9px 12px; color: inherit; background: #fff; font: inherit; }
+audio { width: 100%; }
+button { margin-top: 9px; border-color: #42213e; background: #42213e; color: #fff; cursor: pointer; }
+button:disabled { opacity: .6; cursor: wait; }
+#token-help { font-size: .88rem; }
+#status[data-error] { color: #9a254a; }
+[hidden] { display: none; }
