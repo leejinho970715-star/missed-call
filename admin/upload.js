@@ -1,58 +1,119 @@
-import { recordingPath, sampleRate, slots, wavHeaderLength } from '../experience/recordings.js';
+import { loadMessageSlot, sampleRate, slots, wavHeaderLength } from '../experience/recordings.js?v=3';
+import { publishMessage, repo } from './github-recordings.js';
 
-const repo = 'leejinho970715-star/missed-call';
-const api = `https://api.github.com/repos/${repo}`;
 const maxFileSize = 100 * 1024 * 1024;
 const form = document.querySelector('form');
 const slotField = document.querySelector('#slot');
 const fileField = document.querySelector('#recording');
 const tokenField = document.querySelector('#token');
 const preview = document.querySelector('#preview');
-const submit = form.querySelector('button');
+const save = document.querySelector('#save');
+const remove = document.querySelector('#delete');
 const status = document.querySelector('#status');
+const messageState = document.querySelector('#message-state');
 const commitLink = document.querySelector('#commit');
+const details = Object.fromEntries(['caller', 'description', 'transcript'].map((field) => [field, document.querySelector(`#${field}`)]));
+const controls = [slotField, fileField, tokenField, ...Object.values(details)];
+const sessionChanges = new Map();
+let current;
+let selection = 0;
 let previewUrl;
 
-fileField.addEventListener('change', () => {
+function updatePreview() {
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   const file = fileField.files[0];
   previewUrl = file ? URL.createObjectURL(file) : undefined;
   preview.hidden = !previewUrl;
   if (previewUrl) preview.src = previewUrl;
   else preview.removeAttribute('src');
-});
+}
+fileField.addEventListener('change', updatePreview);
+slotField.addEventListener('change', selectMessage);
+
+function showCurrent(message) {
+  current = message;
+  const registered = Boolean(current && !current.deleted);
+  details.caller.value = current?.caller_name ?? '';
+  details.description.value = current?.description ?? '';
+  details.transcript.value = current?.transcript ?? '';
+  messageState.textContent = registered ? '음원 등록됨' : current?.deleted ? '삭제됨 · 다시 등록할 수 있습니다.' : '음원 미등록';
+  save.disabled = false;
+  remove.disabled = !registered;
+}
+
+async function selectMessage() {
+  const requested = ++selection;
+  const slot = Number(slotField.value);
+  save.disabled = true;
+  remove.disabled = true;
+  fileField.value = '';
+  updatePreview();
+  messageState.textContent = '메시지 정보를 불러오는 중…';
+  try {
+    const message = sessionChanges.get(slot) ?? await loadMessageSlot(slot);
+    if (requested === selection) showCurrent(message);
+  } catch {
+    if (requested === selection) messageState.textContent = '불러오지 못했습니다. 선택을 바꾸거나 새로고침해 주세요.';
+  }
+}
+selectMessage();
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const slot = Number(slotField.value);
   const file = fileField.files[0];
   const token = tokenField.value.trim();
-  if (!slots.includes(slot) || !file || !token || submit.disabled) return;
-
-  tokenField.value = '';
-  submit.disabled = true;
-  slotField.disabled = true;
-  fileField.disabled = true;
-  tokenField.disabled = true;
+  const deleting = event.submitter === remove;
+  const registered = Boolean(current && !current.deleted);
+  if (!slots.includes(slot) || !token || save.disabled || (deleting && !registered)) return;
   commitLink.hidden = true;
   status.removeAttribute('data-error');
+  if (!deleting && !registered && !file) {
+    status.setAttribute('data-error', '');
+    status.textContent = '새 메시지에는 음성 파일이 필요합니다.';
+    fileField.focus();
+    return;
+  }
+  if (deleting && !confirm(`${slot}번 메시지를 공개 음성 사서함에서 삭제할까요?`)) return;
+
+  tokenField.value = '';
+  save.disabled = true;
+  remove.disabled = true;
+  controls.forEach((field) => { field.disabled = true; });
 
   try {
-    status.textContent = '음성 파일을 확인하는 중…';
-    const content = await prepareRecording(file);
-    status.textContent = `${slot}번 메시지에 업로드하는 중…`;
-    const commit = await publishRecording(slot, content, token);
-    status.textContent = `${slot}번 메시지 음원을 저장했습니다. GitHub Pages 배포가 끝나면 방문자가 들을 수 있습니다.`;
+    let recording;
+    let message = { deleted: true };
+    if (!deleting) {
+      if (file) {
+        status.textContent = '음성 파일을 확인하는 중…';
+        recording = await prepareRecording(file);
+      }
+      message = {
+        caller_name: details.caller.value.trim() || '발신자 표시 제한',
+        description: details.description.value.trim(),
+        transcript: details.transcript.value.trim(),
+        source: recording ? 'upload' : current.source,
+        audioRevision: recording ? undefined : current.audioRevision,
+        duration_seconds: recording?.duration ?? current.duration_seconds,
+      };
+    }
+    status.textContent = `${slot}번 메시지 ${deleting ? '삭제' : '저장'} 중…`;
+    const { commit, message: saved } = await publishMessage({ slot, message, recording: recording?.content, token });
+    sessionChanges.set(slot, saved);
+    showCurrent(saved);
+    fileField.value = '';
+    updatePreview();
+    status.textContent = `${slot}번 메시지를 ${deleting ? '삭제' : '저장'}했습니다. GitHub Pages 배포가 끝나면 반영됩니다.`;
     commitLink.href = `https://github.com/${repo}/commit/${commit}`;
     commitLink.hidden = false;
   } catch (error) {
     status.setAttribute('data-error', '');
     status.textContent = error.message;
   } finally {
-    submit.disabled = false;
-    slotField.disabled = false;
-    fileField.disabled = false;
-    tokenField.disabled = false;
+    controls.forEach((field) => { field.disabled = false; });
+    save.disabled = false;
+    remove.disabled = !current || Boolean(current.deleted);
   }
 });
 
@@ -82,7 +143,8 @@ async function prepareRecording(file) {
   source.start();
   const mono = await renderer.startRendering();
   const wav = encodeWav(mono.getChannelData(0));
-  return new Uint8Array(wav).toBase64?.() ?? await asBase64(wav);
+  const content = new Uint8Array(wav).toBase64?.() ?? await asBase64(wav);
+  return { content, duration: frameCount / sampleRate };
 }
 
 function encodeWav(samples) {
@@ -116,41 +178,4 @@ function asBase64(wav) {
     reader.onerror = () => reject(new Error('음성 파일을 변환할 수 없습니다.'));
     reader.readAsDataURL(new Blob([wav], { type: 'audio/wav' }));
   });
-}
-
-async function publishRecording(slot, content, token) {
-  const url = `${api}/contents/${recordingPath(slot)}`;
-  const headers = {
-    Accept: 'application/vnd.github+json',
-    Authorization: `Bearer ${token}`,
-    'X-GitHub-Api-Version': '2022-11-28',
-  };
-  const current = await fetch(`${url}?ref=main`, { headers, cache: 'no-store', redirect: 'error' });
-  if (!current.ok && current.status !== 404) await failRequest(current);
-  const previous = current.ok ? await current.json() : {};
-  const response = await fetch(url, {
-    method: 'PUT',
-    headers: { ...headers, 'Content-Type': 'application/json' },
-    redirect: 'error',
-    body: JSON.stringify({
-      branch: 'main',
-      message: `Publish voicemail recording for slot ${slot}`,
-      content,
-      sha: previous.sha,
-    }),
-  });
-  if (!response.ok) await failRequest(response);
-  const result = await response.json();
-  return result.commit.sha;
-}
-
-async function failRequest(response) {
-  if ([401, 403, 404].includes(response.status)) {
-    throw new Error('GitHub가 업로드를 허용하지 않았습니다. 토큰 만료 여부와 missed-call 저장소의 Contents 쓰기 권한을 확인해 주세요.');
-  }
-  if (response.status === 409) {
-    throw new Error('업로드 중에 저장소가 변경됐습니다. 토큰을 다시 입력하고 재시도해 주세요.');
-  }
-  const details = await response.json().catch(() => ({}));
-  throw new Error(`GitHub 업로드 오류 (${response.status})${details.message ? ` ${details.message}` : ''}`);
 }

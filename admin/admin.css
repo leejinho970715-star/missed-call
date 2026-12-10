@@ -10,10 +10,12 @@ a { color: #653a60; }
 form { display: grid; gap: 9px; margin-top: 24px; }
 label { font-weight: 650; }
 label:not(:first-child) { margin-top: 8px; }
-input, select, button { width: 100%; min-height: 44px; border: 1px solid #b6a0b0; border-radius: 8px; padding: 9px 12px; color: inherit; background: #fff; font: inherit; }
+input, select, textarea, button { width: 100%; min-height: 44px; border: 1px solid #b6a0b0; border-radius: 8px; padding: 9px 12px; color: inherit; background: #fff; font: inherit; }
+textarea { resize: vertical; }
 audio { width: 100%; }
 button { margin-top: 9px; border-color: #42213e; background: #42213e; color: #fff; cursor: pointer; }
-button:disabled { opacity: .6; cursor: wait; }
-#token-help { font-size: .88rem; }
+button:disabled { opacity: .6; cursor: not-allowed; }
+#delete { margin-top: 0; color: #9a254a; background: transparent; border-color: #c88ca0; }
+#token-help, #recording-help, #message-state { font-size: .88rem; }
 #status[data-error] { color: #9a254a; }
 [hidden] { display: none; }
