@@ -1,29 +1,12 @@
-import { deletedMessagesFilename, loadDeletedMessages } from './recordings.js?v=8';
-import { downloadFromPhone } from './file-download.js';
-
-const dialog = document.querySelector('#bulk-delete');
-const heading = dialog.querySelector('h2');
-const status = dialog.querySelector('[role=status]');
-const actions = dialog.querySelector('.bulk-delete-links');
-const download = actions.querySelector('[download]');
-let request;
-let fileUrl;
-
-downloadFromPhone(download);
-
-function reset() {
-  request?.abort();
-  if (fileUrl) URL.revokeObjectURL(fileUrl);
-  fileUrl = undefined;
-  download.removeAttribute('href');
-  actions.hidden = true;
-}
-
-dialog.addEventListener('close', reset);
+import { hideMessages } from './local-deletion.js';
 
 export function useBulkSelection({ items, screen, createElement, useState, useEffect }) {
   const [selected, setSelected] = useState(null);
-  useEffect(() => setSelected(null), [screen]);
+  const [lastDeletion, setLastDeletion] = useState(0);
+  useEffect(() => {
+    setSelected(null);
+    setLastDeletion(0);
+  }, [screen]);
   const active = selected !== null;
   const button = (label, action, props = {}) => createElement('button', {
     type: 'button', className: 'phone-action', onClick: action, ...props,
@@ -48,15 +31,25 @@ export function useBulkSelection({ items, screen, createElement, useState, useEf
     return next;
   });
 
+  const deleteSelected = () => {
+    hideMessages(selected);
+    setLastDeletion(selected.size);
+    setSelected(null);
+  };
+
   const controls = active || items.length > 0 ? createElement('div', { className: 'message-selection-actions' },
     active
       ? [
         button(allVisible ? '전체 해제' : '전체 선택', toggleVisible, { key: 'all', disabled: !items.length }),
         button('취소', () => setSelected(null), { key: 'cancel' }),
-        button(`${selected.size}건 삭제 준비`, () => openBulkDeletion(selected), { key: 'delete', disabled: !selected.size }),
+        button(`${selected.size}건 삭제`, deleteSelected, { key: 'delete', disabled: !selected.size }),
       ]
-      : button('선택 삭제', () => setSelected(new Map())),
+      : button('선택 삭제', () => { setLastDeletion(0); setSelected(new Map()); }),
   ) : null;
+
+  const status = lastDeletion ? createElement('p', {
+    className: 'message-deletion-status', role: 'status',
+  }, `이 브라우저에서 ${lastDeletion}건 삭제했습니다.`) : null;
 
   function checkbox(message, time) {
     if (!active) return null;
@@ -68,27 +61,5 @@ export function useBulkSelection({ items, screen, createElement, useState, useEf
     );
   }
 
-  return { active, controls, checkbox };
-}
-
-export async function openBulkDeletion(selected) {
-  if (!selected.size || dialog.open) return;
-  reset();
-  const { signal } = request = new AbortController();
-  heading.textContent = `${selected.size}건 삭제`;
-  status.textContent = '삭제 파일을 준비하는 중…';
-  dialog.showModal();
-
-  try {
-    const existing = await loadDeletedMessages(signal);
-    if (signal.aborted) return;
-    const merged = { ...existing, ...Object.fromEntries(selected) };
-    fileUrl = URL.createObjectURL(new Blob([JSON.stringify(merged, null, 2) + '\n'], { type: 'application/json' }));
-    download.href = fileUrl;
-    download.download = deletedMessagesFilename;
-    status.textContent = '삭제 파일을 올리면 두 목록에서 선택한 메시지가 사라집니다.';
-    actions.hidden = false;
-  } catch (error) {
-    if (!signal.aborted) status.textContent = error.message || '삭제 파일을 준비하지 못했습니다.';
-  }
+  return { active, controls, status, checkbox };
 }

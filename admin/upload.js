@@ -2,6 +2,7 @@ import { loadDeletedMessages, loadMessageSlot, loadPublishedRecording, messageAu
 import { encodeRecording, maxUploadBytes, sampleRate, wavHeaderLength } from '../experience/recording-wav.js';
 import { loadSampleVoicemail } from '../experience/sample-voicemail.js';
 import { downloadFromPhone } from '../experience/file-download.js';
+import { hideMessages, isLocallyHidden } from '../experience/local-deletion.js';
 
 const maxFileSize = 100 * 1024 * 1024;
 const form = document.querySelector('form');
@@ -74,7 +75,8 @@ async function selectMessage() {
   try {
     const [message, deleted] = await Promise.all([loadMessageSlot(slot), loadDeletedMessages()]);
     const id = `setup-${slot}`;
-    const isDeleted = Object.hasOwn(deleted, id) && deleted[id] === messageAudioVersion(message);
+    const version = messageAudioVersion(message);
+    const isDeleted = isLocallyHidden(id, version) || (Object.hasOwn(deleted, id) && deleted[id] === version);
     if (requested === selection) showCurrent(isDeleted ? { deleted: true } : message);
   } catch {
     if (requested === selection) messageState.textContent = '불러오지 못했습니다. 선택을 바꾸거나 새로고침해 주세요.';
@@ -91,7 +93,15 @@ form.addEventListener('submit', async (event) => {
   if (!slots.includes(slot) || save.disabled || (deleting && !registered)) return;
   clearPreparedFile();
   status.removeAttribute('data-error');
-  if (!deleting && !registered && !file) {
+  if (deleting) {
+    hideMessages(new Map([[`setup-${slot}`, messageAudioVersion(current)]]));
+    showCurrent({ deleted: true });
+    fileField.value = '';
+    updatePreview();
+    status.textContent = `${slot}번 메시지를 이 브라우저에서 삭제했습니다.`;
+    return;
+  }
+  if (!registered && !file) {
     status.setAttribute('data-error', '');
     status.textContent = '새 메시지에는 음성 파일이 필요합니다.';
     fileField.focus();
@@ -102,27 +112,23 @@ form.addEventListener('submit', async (event) => {
   controls.forEach((field) => { field.disabled = true; });
 
   try {
-    let samples = new Float32Array();
-    let message = { deleted: true };
-    if (!deleting) {
-      status.textContent = '음성 파일을 확인하는 중…';
-      const original = file ?? await (current.source === 'sample'
-        ? loadSampleVoicemail()
-        : loadPublishedRecording(`setup-${slot}`, `published:${current.audioRevision}`));
-      samples = await prepareRecording(original);
-      message = {
-        caller_name: details.caller.value.trim() || '발신자 표시 제한',
-        description: details.description.value.trim(),
-        transcript: details.transcript.value.trim(),
-        audioRevision: file ? crypto.randomUUID() : current.audioRevision ?? current.audio_version,
-        duration_seconds: samples.length / sampleRate,
-      };
-    }
+    status.textContent = '음성 파일을 확인하는 중…';
+    const original = file ?? await (current.source === 'sample'
+      ? loadSampleVoicemail()
+      : loadPublishedRecording(`setup-${slot}`, `published:${current.audioRevision}`));
+    const samples = await prepareRecording(original);
+    const message = {
+      caller_name: details.caller.value.trim() || '발신자 표시 제한',
+      description: details.description.value.trim(),
+      transcript: details.transcript.value.trim(),
+      audioRevision: file ? crypto.randomUUID() : current.audioRevision ?? current.audio_version,
+      duration_seconds: samples.length / sampleRate,
+    };
     publishUrl = URL.createObjectURL(encodeRecording(samples, message));
     const filename = recordingPath(slot).split('/').at(-1);
     download.href = publishUrl;
     download.download = filename;
-    status.textContent = `${slot}번 메시지 ${deleting ? '삭제' : '게시'} 파일을 준비했습니다. GitHub에서 파일 이름을 ${filename} 그대로 사용하세요.`;
+    status.textContent = `${slot}번 메시지 게시 파일을 준비했습니다. GitHub에서 파일 이름을 ${filename} 그대로 사용하세요.`;
     publish.hidden = false;
   } catch (error) {
     status.setAttribute('data-error', '');

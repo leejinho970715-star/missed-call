@@ -7,7 +7,7 @@
 
 .manage-messages { white-space: nowrap; }
 
-#message-manager, #bulk-delete {
+#message-manager {
   width: min(390px, calc(100% - 24px));
   padding: 0;
   overflow: hidden;
@@ -19,7 +19,7 @@
 
 #message-manager { height: min(740px, calc(100% - 32px)); }
 #message-manager[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
-#message-manager::backdrop, #bulk-delete::backdrop { background: #09070db3; }
+#message-manager::backdrop { background: #09070db3; }
 .message-manager-header {
   display: flex;
   justify-content: space-between;
@@ -50,17 +50,13 @@
   padding-left: var(--inset-left);
 }
 .message-selection-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.message-deletion-status { margin: 0; padding: 4px var(--inset-right) 6px var(--inset-left); color: var(--muted); font-size: 13px; }
 .selectable-message { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: stretch; }
 .message-checkbox { display: grid; place-items: center; min-height: 44px; cursor: pointer; }
 .message-checkbox input { width: 19px; height: 19px; margin: 0; accent-color: var(--blue, #376bc4); cursor: pointer; }
-.bulk-delete-content { padding: 14px; }
-.bulk-delete-content p { margin: 0; line-height: 1.45; }
-.bulk-delete-links:not([hidden]) { display: grid; gap: 9px; margin-top: 10px; }
-.bulk-delete-links a { color: inherit; text-decoration: underline; }
-.bulk-delete-links p { font-size: 13px; }
 
 @media (prefers-color-scheme: dark) {
-  #message-manager, #bulk-delete { background: #191a22; color: #f1edf4; border-color: #49404b; }
+  #message-manager { background: #191a22; color: #f1edf4; border-color: #49404b; }
   .message-manager-header { border-color: #49404b; }
   .message-manager-header button { background: #332a37; }
 }

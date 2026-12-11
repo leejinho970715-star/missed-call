@@ -7,7 +7,7 @@ const bytesPerSecond = sampleRate * 2;
 export const recordingPath = (slot) => `experience/audio/message-${slot}.wav`;
 const messagePath = (slot) => `experience/audio/message-${slot}.json`;
 const siteUrl = (path) => new URL(`../${path}`, import.meta.url);
-export const deletedMessagesFilename = 'deleted-messages.json';
+const deletedMessagesFilename = 'deleted-messages.json';
 
 export async function loadDeletedMessages(signal) {
   const response = await fetch(siteUrl(`experience/audio/${deletedMessagesFilename}`), { cache: 'no-cache', signal });
