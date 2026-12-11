@@ -7,6 +7,23 @@ const bytesPerSecond = sampleRate * 2;
 export const recordingPath = (slot) => `experience/audio/message-${slot}.wav`;
 const messagePath = (slot) => `experience/audio/message-${slot}.json`;
 const siteUrl = (path) => new URL(`../${path}`, import.meta.url);
+export const deletedMessagesFilename = 'deleted-messages.json';
+
+export async function loadDeletedMessages(signal) {
+  const response = await fetch(siteUrl(`experience/audio/${deletedMessagesFilename}`), { cache: 'no-cache', signal });
+  if (response.status === 404) return {};
+  if (!response.ok) throw new Error('삭제 목록을 불러올 수 없습니다.');
+  const saved = await response.json();
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) throw new Error('삭제 목록 형식이 올바르지 않습니다.');
+  return Object.fromEntries(Object.entries(saved).filter(([id, version]) =>
+    /^setup-[1-5]$/.test(id) && (typeof version === 'string' || version === null),
+  ));
+}
+
+export function messageAudioVersion(saved) {
+  if (!saved) return null;
+  return saved.source === 'sample' ? sampleVoicemail.audio_version : `published:${saved.audioRevision}`;
+}
 
 export async function loadMessageSlot(slot, signal) {
   const options = { cache: 'no-cache', signal };
@@ -55,7 +72,7 @@ async function readHeader(stream) {
 }
 
 export async function loadPublishedMessages(messages, signal) {
-  const resolved = await Promise.all(messages.map(async (message, index) => {
+  const updates = messages.map(async (message, index) => {
     try {
       const saved = await loadMessageSlot(slots[index], signal);
       if (!saved) return message;
@@ -66,15 +83,18 @@ export async function loadPublishedMessages(messages, signal) {
         caller_name: saved.caller_name || message.caller_name,
         description: saved.description ?? '',
         transcript: saved.transcript ?? '',
-        audio_version: saved.source === 'sample' ? sampleVoicemail.audio_version : `published:${saved.audioRevision}`,
+        audio_version: messageAudioVersion(saved),
         duration_seconds: saved.duration_seconds,
       };
     } catch (error) {
       if (signal?.aborted) throw error;
       return message;
     }
-  }));
-  return resolved.filter(Boolean);
+  });
+  const [markers, resolved] = await Promise.all([loadDeletedMessages(signal), Promise.all(updates)]);
+  return resolved.filter((message) => message &&
+    !(Object.hasOwn(markers, message.id) && markers[message.id] === message.audio_version),
+  );
 }
 
 export function isPublishedRecording(id, version) {

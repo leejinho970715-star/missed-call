@@ -1,6 +1,7 @@
-import { loadMessageSlot, loadPublishedRecording, recordingPath, slots } from '../experience/recordings.js?v=6';
+import { loadDeletedMessages, loadMessageSlot, loadPublishedRecording, messageAudioVersion, recordingPath, slots } from '../experience/recordings.js?v=8';
 import { encodeRecording, maxUploadBytes, sampleRate, wavHeaderLength } from '../experience/recording-wav.js';
 import { loadSampleVoicemail } from '../experience/sample-voicemail.js';
+import { downloadFromPhone } from '../experience/file-download.js';
 
 const maxFileSize = 100 * 1024 * 1024;
 const form = document.querySelector('form');
@@ -39,21 +40,7 @@ function updatePreview() {
 fileField.addEventListener('change', updatePreview);
 slotField.addEventListener('change', selectMessage);
 form.addEventListener('input', clearPreparedFile);
-download.addEventListener('click', (event) => {
-  if (window.top === window) return;
-  let hostDocument;
-  try { hostDocument = window.top.document; } catch { return; }
-
-  // Save the file from the top-level page when the manager is inside the phone.
-  event.preventDefault();
-  const link = hostDocument.createElement('a');
-  link.href = download.href;
-  link.download = download.download;
-  link.hidden = true;
-  hostDocument.body.append(link);
-  link.click();
-  link.remove();
-});
+downloadFromPhone(download);
 
 function clearPreparedFile() {
   if (!publishUrl) return;
@@ -85,8 +72,10 @@ async function selectMessage() {
   updatePreview();
   messageState.textContent = '메시지 정보를 불러오는 중…';
   try {
-    const message = await loadMessageSlot(slot);
-    if (requested === selection) showCurrent(message);
+    const [message, deleted] = await Promise.all([loadMessageSlot(slot), loadDeletedMessages()]);
+    const id = `setup-${slot}`;
+    const isDeleted = Object.hasOwn(deleted, id) && deleted[id] === messageAudioVersion(message);
+    if (requested === selection) showCurrent(isDeleted ? { deleted: true } : message);
   } catch {
     if (requested === selection) messageState.textContent = '불러오지 못했습니다. 선택을 바꾸거나 새로고침해 주세요.';
   }
