@@ -3,7 +3,7 @@ const panel = dialog.querySelector('.message-manager-panel');
 
 export function openMessageManager(messageId) {
   const admin = new URL('../admin/', import.meta.url);
-  admin.searchParams.set('v', '6');
+  admin.searchParams.set('v', '7');
   admin.searchParams.set('embedded', '1');
   const slot = /^setup-([1-5])$/.exec(messageId ?? '');
   if (slot) admin.searchParams.set('slot', slot[1]);

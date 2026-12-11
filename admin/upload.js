@@ -39,6 +39,21 @@ function updatePreview() {
 fileField.addEventListener('change', updatePreview);
 slotField.addEventListener('change', selectMessage);
 form.addEventListener('input', clearPreparedFile);
+download.addEventListener('click', (event) => {
+  if (window.top === window) return;
+  let hostDocument;
+  try { hostDocument = window.top.document; } catch { return; }
+
+  // Save the file from the top-level page when the manager is inside the phone.
+  event.preventDefault();
+  const link = hostDocument.createElement('a');
+  link.href = download.href;
+  link.download = download.download;
+  link.hidden = true;
+  hostDocument.body.append(link);
+  link.click();
+  link.remove();
+});
 
 function clearPreparedFile() {
   if (!publishUrl) return;
