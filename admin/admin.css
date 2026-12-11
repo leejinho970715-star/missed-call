@@ -16,7 +16,9 @@ audio { width: 100%; }
 button { margin-top: 9px; border-color: #42213e; background: #42213e; color: #fff; cursor: pointer; }
 button:disabled { opacity: .6; cursor: not-allowed; }
 #delete { margin-top: 0; color: #9a254a; background: transparent; border-color: #c88ca0; }
-#token-help, #recording-help, #message-state { font-size: .88rem; }
+#recording-help, #message-state, #publish p { font-size: .88rem; }
+#publish:not([hidden]) { display: grid; gap: 10px; padding: 10px 0; }
+#publish a { font-weight: 650; }
 #status[data-error] { color: #9a254a; }
 [hidden] { display: none; }
 

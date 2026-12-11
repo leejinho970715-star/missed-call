@@ -1,23 +1,24 @@
-import { loadMessageSlot, sampleRate, slots, wavHeaderLength } from '../experience/recordings.js?v=3';
-import { publishMessage, repo } from './github-recordings.js?v=4';
+import { loadMessageSlot, loadPublishedRecording, recordingPath, slots } from '../experience/recordings.js?v=6';
+import { encodeRecording, maxUploadBytes, sampleRate, wavHeaderLength } from '../experience/recording-wav.js';
+import { loadSampleVoicemail } from '../experience/sample-voicemail.js';
 
 const maxFileSize = 100 * 1024 * 1024;
 const form = document.querySelector('form');
 const slotField = document.querySelector('#slot');
 const fileField = document.querySelector('#recording');
-const tokenField = document.querySelector('#token');
 const preview = document.querySelector('#preview');
 const save = document.querySelector('#save');
 const remove = document.querySelector('#delete');
 const status = document.querySelector('#status');
 const messageState = document.querySelector('#message-state');
-const commitLink = document.querySelector('#commit');
+const publish = document.querySelector('#publish');
+const download = document.querySelector('#download');
 const details = Object.fromEntries(['caller', 'description', 'transcript'].map((field) => [field, document.querySelector(`#${field}`)]));
-const controls = [slotField, fileField, tokenField, ...Object.values(details)];
-const sessionChanges = new Map();
+const controls = [slotField, fileField, ...Object.values(details)];
 let current;
 let selection = 0;
 let previewUrl;
+let publishUrl;
 
 const view = new URLSearchParams(location.search);
 if (view.get('embedded') === '1' && window.parent !== window) {
@@ -37,6 +38,16 @@ function updatePreview() {
 }
 fileField.addEventListener('change', updatePreview);
 slotField.addEventListener('change', selectMessage);
+form.addEventListener('input', clearPreparedFile);
+
+function clearPreparedFile() {
+  if (!publishUrl) return;
+  URL.revokeObjectURL(publishUrl);
+  publishUrl = undefined;
+  download.removeAttribute('href');
+  publish.hidden = true;
+  status.textContent = '';
+}
 
 function showCurrent(message) {
   current = message;
@@ -54,11 +65,12 @@ async function selectMessage() {
   const slot = Number(slotField.value);
   save.disabled = true;
   remove.disabled = true;
+  clearPreparedFile();
   fileField.value = '';
   updatePreview();
   messageState.textContent = '메시지 정보를 불러오는 중…';
   try {
-    const message = sessionChanges.get(slot) ?? await loadMessageSlot(slot);
+    const message = await loadMessageSlot(slot);
     if (requested === selection) showCurrent(message);
   } catch {
     if (requested === selection) messageState.textContent = '불러오지 못했습니다. 선택을 바꾸거나 새로고침해 주세요.';
@@ -70,11 +82,10 @@ form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const slot = Number(slotField.value);
   const file = fileField.files[0];
-  const token = tokenField.value.trim();
   const deleting = event.submitter === remove;
   const registered = Boolean(current && !current.deleted);
-  if (!slots.includes(slot) || !token || save.disabled || (deleting && !registered)) return;
-  commitLink.hidden = true;
+  if (!slots.includes(slot) || save.disabled || (deleting && !registered)) return;
+  clearPreparedFile();
   status.removeAttribute('data-error');
   if (!deleting && !registered && !file) {
     status.setAttribute('data-error', '');
@@ -82,39 +93,33 @@ form.addEventListener('submit', async (event) => {
     fileField.focus();
     return;
   }
-  if (deleting && !confirm(`${slot}번 메시지를 공개 음성 사서함에서 삭제할까요?`)) return;
-
-  tokenField.value = '';
   save.disabled = true;
   remove.disabled = true;
   controls.forEach((field) => { field.disabled = true; });
 
   try {
-    let recording;
+    let samples = new Float32Array();
     let message = { deleted: true };
     if (!deleting) {
-      if (file) {
-        status.textContent = '음성 파일을 확인하는 중…';
-        recording = await prepareRecording(file);
-      }
+      status.textContent = '음성 파일을 확인하는 중…';
+      const original = file ?? await (current.source === 'sample'
+        ? loadSampleVoicemail()
+        : loadPublishedRecording(`setup-${slot}`, `published:${current.audioRevision}`));
+      samples = await prepareRecording(original);
       message = {
         caller_name: details.caller.value.trim() || '발신자 표시 제한',
         description: details.description.value.trim(),
         transcript: details.transcript.value.trim(),
-        source: recording ? 'upload' : current.source,
-        audioRevision: recording ? undefined : current.audioRevision,
-        duration_seconds: recording?.duration ?? current.duration_seconds,
+        audioRevision: file ? crypto.randomUUID() : current.audioRevision ?? current.audio_version,
+        duration_seconds: samples.length / sampleRate,
       };
     }
-    status.textContent = `${slot}번 메시지 ${deleting ? '삭제' : '저장'} 중…`;
-    const { commit, message: saved } = await publishMessage({ slot, message, recording: recording?.content, token });
-    sessionChanges.set(slot, saved);
-    showCurrent(saved);
-    fileField.value = '';
-    updatePreview();
-    status.textContent = `${slot}번 메시지를 ${deleting ? '삭제' : '저장'}했습니다. GitHub Pages 배포가 끝나면 반영됩니다.`;
-    commitLink.href = `https://github.com/${repo}/commit/${commit}`;
-    commitLink.hidden = false;
+    publishUrl = URL.createObjectURL(encodeRecording(samples, message));
+    const filename = recordingPath(slot).split('/').at(-1);
+    download.href = publishUrl;
+    download.download = filename;
+    status.textContent = `${slot}번 메시지 ${deleting ? '삭제' : '게시'} 파일을 준비했습니다. GitHub에서 파일 이름을 ${filename} 그대로 사용하세요.`;
+    publish.hidden = false;
   } catch (error) {
     status.setAttribute('data-error', '');
     status.textContent = error.message;
@@ -141,8 +146,8 @@ async function prepareRecording(file) {
   }
 
   const frameCount = Math.ceil(decoded.duration * sampleRate);
-  if (!frameCount || frameCount * 2 + wavHeaderLength > maxFileSize) {
-    throw new Error('변환한 음원이 너무 길거나 비어 있습니다. 짧은 파일을 선택해 주세요.');
+  if (!frameCount || frameCount * 2 + wavHeaderLength > maxUploadBytes) {
+    throw new Error('변환한 음원이 25 MiB를 넘거나 비어 있습니다. 짧은 음성 파일을 선택해 주세요.');
   }
   const renderer = new OfflineAudioContext(1, frameCount, sampleRate);
   const source = renderer.createBufferSource();
@@ -150,40 +155,5 @@ async function prepareRecording(file) {
   source.connect(renderer.destination);
   source.start();
   const mono = await renderer.startRendering();
-  const wav = encodeWav(mono.getChannelData(0));
-  const content = new Uint8Array(wav).toBase64?.() ?? await asBase64(wav);
-  return { content, duration: frameCount / sampleRate };
-}
-
-function encodeWav(samples) {
-  const byteLength = samples.length * 2;
-  const wav = new ArrayBuffer(wavHeaderLength + byteLength);
-  const view = new DataView(wav);
-  view.setUint32(0, 0x52494646); // RIFF
-  view.setUint32(4, wav.byteLength - 8, true);
-  view.setUint32(8, 0x57415645); // WAVE
-  view.setUint32(12, 0x666d7420); // fmt
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, 1, true); // Mono
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * 2, true);
-  view.setUint16(32, 2, true);
-  view.setUint16(34, 16, true);
-  view.setUint32(36, 0x64617461); // data
-  view.setUint32(40, byteLength, true);
-  for (let i = 0; i < samples.length; i++) {
-    const amplitude = Math.max(-1, Math.min(1, samples[i]));
-    view.setInt16(wavHeaderLength + i * 2, amplitude < 0 ? amplitude * 32768 : amplitude * 32767, true);
-  }
-  return wav;
-}
-
-function asBase64(wav) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result.split(',')[1]);
-    reader.onerror = () => reject(new Error('음성 파일을 변환할 수 없습니다.'));
-    reader.readAsDataURL(new Blob([wav], { type: 'audio/wav' }));
-  });
+  return mono.getChannelData(0);
 }

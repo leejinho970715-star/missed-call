@@ -1,22 +1,31 @@
 import { sampleVoicemail } from './sample-voicemail.js';
+import { headerReadLimit, readRecordingMetadata, sampleRate, wavHeaderLength } from './recording-wav.js';
 
 export const slots = [1, 2, 3, 4, 5];
-export const sampleRate = 16_000;
-export const wavHeaderLength = 44;
-export const bytesPerSecond = sampleRate * 2;
+const bytesPerSecond = sampleRate * 2;
 
 export const recordingPath = (slot) => `experience/audio/message-${slot}.wav`;
-export const messagePath = (slot) => `experience/audio/message-${slot}.json`;
+const messagePath = (slot) => `experience/audio/message-${slot}.json`;
 const siteUrl = (path) => new URL(`../${path}`, import.meta.url);
 
 export async function loadMessageSlot(slot, signal) {
   const options = { cache: 'no-cache', signal };
+  const response = await fetch(siteUrl(recordingPath(slot)), {
+    ...options, headers: { Range: `bytes=0-${headerReadLimit - 1}` },
+  });
+  const hasAudio = response.ok && response.headers.get('Content-Type')?.startsWith('audio/');
+  if (hasAudio) {
+    const metadata = readRecordingMetadata(await readHeader(response.body));
+    if (metadata) return { ...metadata, source: 'upload' };
+  } else {
+    await response.body?.cancel();
+  }
+
   const manifest = await fetch(siteUrl(messagePath(slot)), options);
   if (manifest.ok && manifest.headers.get('Content-Type')?.includes('json')) return manifest.json();
-
-  const response = await fetch(siteUrl(recordingPath(slot)), { ...options, method: 'HEAD' });
-  if (response.ok && response.headers.get('Content-Type')?.startsWith('audio/')) {
-    const size = Number(response.headers.get('Content-Length'));
+  await manifest.body?.cancel();
+  if (hasAudio) {
+    const size = Number(response.headers.get('Content-Range')?.split('/').at(-1) ?? response.headers.get('Content-Length'));
     return {
       source: 'upload',
       audioRevision: response.headers.get('ETag') ?? response.headers.get('Last-Modified') ?? String(size),
@@ -24,6 +33,25 @@ export async function loadMessageSlot(slot, signal) {
     };
   }
   return slot === 1 ? { ...sampleVoicemail, source: 'sample' } : null;
+}
+
+async function readHeader(stream) {
+  if (!stream) return new Uint8Array();
+  const reader = stream.getReader();
+  const bytes = new Uint8Array(headerReadLimit);
+  let offset = 0;
+  try {
+    while (offset < bytes.length) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = value.subarray(0, bytes.length - offset);
+      bytes.set(chunk, offset);
+      offset += chunk.length;
+    }
+    return bytes.subarray(0, offset);
+  } finally {
+    await reader.cancel();
+  }
 }
 
 export async function loadPublishedMessages(messages, signal) {

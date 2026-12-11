@@ -4,17 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; style-src 'self' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; style-src 'self' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
   <title>음성메시지 관리 — MISSED CALL</title>
   <link rel="icon" href="../assets/favicon.ico">
-  <link rel="stylesheet" href="./admin.css?v=5">
-  <script type="module" src="./upload.js?v=5"></script>
+  <link rel="stylesheet" href="./admin.css?v=6">
+  <script type="module" src="./upload.js?v=6"></script>
 </head>
 <body>
   <main>
     <a class="standalone-header" href="../">← 체험 화면</a>
     <h1 class="standalone-header">음성메시지 관리</h1>
-    <p>음성을 등록하고, 기존 메시지의 발신자 이름·설명·자막을 수정하거나 삭제합니다. 변경은 GitHub Pages 배포 뒤 공개됩니다.</p>
+    <p>음성메시지를 등록·수정·삭제하고, 준비된 파일을 GitHub에서 게시합니다.</p>
     <form autocomplete="off">
       <label for="slot">메시지</label>
       <select id="slot" required>
@@ -35,13 +35,14 @@
       <input id="recording" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" aria-describedby="recording-help">
       <p id="recording-help">등록된 음성을 유지하려면 파일을 선택하지 않아도 됩니다.</p>
       <audio id="preview" controls hidden></audio>
-      <label for="token">GitHub 액세스 토큰</label>
-      <input id="token" type="password" required spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="token-help">
-      <p id="token-help"><code>missed-call</code> 저장소에 <strong>Contents: Read and write</strong> 권한이 있는 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained 토큰</a>을 사용하세요. 토큰은 저장되지 않습니다.</p>
-      <button id="save" type="submit" disabled>메시지 저장</button>
-      <button id="delete" type="submit" disabled>등록된 메시지 삭제</button>
+      <button id="save" type="submit" disabled>게시 파일 준비</button>
+      <button id="delete" type="submit" disabled>삭제 파일 준비</button>
       <p id="status" role="status"></p>
-      <a id="commit" hidden>변경 커밋 보기</a>
+      <div id="publish" hidden>
+        <a id="download" download>게시 파일 다운로드</a>
+        <a href="https://github.com/leejinho970715-star/missed-call/upload/main/experience/audio" target="_blank" rel="noopener noreferrer">GitHub에서 게시 ↗</a>
+        <p>다운로드한 파일을 GitHub에 올리고 <strong>Commit changes</strong>를 누르세요.</p>
+      </div>
     </form>
   </main>
 </body>
